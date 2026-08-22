@@ -1,0 +1,28 @@
+# Environment
+.env
+backend/.env
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Testing
+.pytest_cache/
+backend/test_dayflow.db
+
+# Local databases
+*.db
+
+# Virtual environments
+venv/
+.venv/
+backend/venv/
+backend/.venv/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
