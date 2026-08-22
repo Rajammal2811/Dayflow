@@ -9,9 +9,8 @@ import {
   Briefcase,
   X,
   LogOut,
-  Bell,
-  ChevronRight,
 } from 'lucide-react';
+import { mockCurrentEmployee } from '../../data/employeesData';
 
 const navItems = [
   { to: '/employee/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -24,28 +23,25 @@ const navItems = [
 const EmployeeSidebar = ({ isOpen, onClose }) => {
   return (
     <>
-      {/* Overlay for mobile */}
-      {isOpen && (
-        <div
-          className="emp-sidebar-overlay"
-          onClick={onClose}
-          aria-label="Close sidebar"
-        />
-      )}
+      <div
+        className={`app-sidebar-overlay ${isOpen ? 'app-sidebar-overlay--open' : ''}`}
+        onClick={onClose}
+        aria-label="Close sidebar overlay"
+      />
 
-      <aside className={`emp-sidebar ${isOpen ? 'emp-sidebar--open' : ''}`}>
-        {/* Sidebar Header */}
-        <div className="emp-sidebar-header">
-          <div className="emp-sidebar-logo">
-            <div className="emp-sidebar-logo-icon">
+      <aside className={`app-sidebar ${isOpen ? 'app-sidebar--open' : ''}`}>
+        {/* Brand */}
+        <div className="app-sidebar-header">
+          <NavLink to="/employee/dashboard" className="app-sidebar-brand">
+            <div className="app-sidebar-logo-icon">
               <Briefcase size={20} />
             </div>
-            <span className="emp-sidebar-logo-text">
-              Dayflow <span className="emp-sidebar-logo-accent">HRMS</span>
+            <span className="app-sidebar-brand-name">
+              Dayflow <span className="app-sidebar-brand-badge">Employee</span>
             </span>
-          </div>
+          </NavLink>
           <button
-            className="emp-sidebar-close"
+            className="app-sidebar-close"
             onClick={onClose}
             aria-label="Close sidebar"
           >
@@ -53,50 +49,42 @@ const EmployeeSidebar = ({ isOpen, onClose }) => {
           </button>
         </div>
 
-        {/* Employee Avatar */}
-        <div className="emp-sidebar-profile">
-          <div className="emp-sidebar-avatar">
-            <span>RS</span>
-            <span className="emp-sidebar-avatar-status" />
+        {/* User Card */}
+        <div className="app-sidebar-user">
+          <div className="app-sidebar-avatar">{mockCurrentEmployee.avatar}</div>
+          <div className="app-sidebar-user-info">
+            <p className="app-sidebar-user-name">{mockCurrentEmployee.fullName}</p>
+            <p className="app-sidebar-user-role">{mockCurrentEmployee.designation}</p>
           </div>
-          <div className="emp-sidebar-profile-info">
-            <p className="emp-sidebar-profile-name">Rajammal S.</p>
-            <p className="emp-sidebar-profile-role">Software Engineer</p>
-          </div>
-          <button className="emp-sidebar-notif" aria-label="Notifications">
-            <Bell size={16} />
-            <span className="emp-sidebar-notif-badge">3</span>
-          </button>
         </div>
 
         {/* Navigation */}
-        <nav className="emp-sidebar-nav">
-          <p className="emp-sidebar-nav-label">Main Menu</p>
-          <ul className="emp-sidebar-nav-list">
+        <nav className="app-sidebar-nav">
+          <p className="app-sidebar-nav-section">Main Menu</p>
+          <ul className="app-sidebar-nav-list">
             {navItems.map(({ to, icon: Icon, label }) => (
               <li key={to}>
                 <NavLink
                   to={to}
                   className={({ isActive }) =>
-                    `emp-sidebar-nav-item ${isActive ? 'emp-sidebar-nav-item--active' : ''}`
+                    `app-sidebar-nav-item ${isActive ? 'app-sidebar-nav-item--active' : ''}`
                   }
                   onClick={onClose}
                 >
-                  <Icon size={18} className="emp-sidebar-nav-icon" />
+                  <Icon size={18} />
                   <span>{label}</span>
-                  <ChevronRight size={14} className="emp-sidebar-nav-chevron" />
                 </NavLink>
               </li>
             ))}
           </ul>
         </nav>
 
-        {/* Footer */}
-        <div className="emp-sidebar-footer">
-          <button className="emp-sidebar-logout" aria-label="Logout">
-            <LogOut size={16} />
+        {/* Logout Footer */}
+        <div className="app-sidebar-footer">
+          <NavLink to="/login" className="app-sidebar-logout-btn">
+            <LogOut size={18} />
             <span>Sign Out</span>
-          </button>
+          </NavLink>
         </div>
       </aside>
     </>

@@ -10,507 +10,284 @@ import {
   User,
   Bell,
   CheckCircle,
-  XCircle,
-  AlertCircle,
-  ArrowUpRight,
   Zap,
-  Award,
-  Target,
-  Activity,
   MapPin,
   Coffee,
-  Laptop,
+  ArrowRight
 } from 'lucide-react';
-import StatCard from '../../components/employee/StatCard';
-import QuickActionCard from '../../components/employee/QuickActionCard';
+import { Link } from 'react-router-dom';
+import StatCard from '../../components/common/StatCard';
+import Card from '../../components/common/Card';
+import Badge from '../../components/common/Badge';
+import { mockCurrentEmployee } from '../../data/employeesData';
+import { mockTodayAttendance } from '../../data/attendanceData';
+import { mockLeaveBalances, mockEmployeeLeaveRequests } from '../../data/leaveData';
+import { mockSalarySummary } from '../../data/payrollData';
 
-/* ─────────────────────────────────────────
-   Temporary frontend data (no backend)
-───────────────────────────────────────── */
-const EMPLOYEE = {
-  name: 'Rajammal S.',
-  firstName: 'Rajammal',
-  role: 'Software Engineer',
-  department: 'Engineering',
-  employeeId: 'EMP-2024-0042',
-  joinDate: 'Jan 15, 2023',
-};
-
-const TODAY_ATTENDANCE = {
-  checkIn: '09:02 AM',
-  checkOut: null,
-  status: 'Present',
-  workHours: '5h 38m',
-  breakTime: '30m',
-  location: 'Office – Block A',
-};
-
-const LEAVE_BALANCE = [
-  { type: 'Annual Leave', used: 8, total: 21, color: '--emp-accent-purple' },
-  { type: 'Sick Leave', used: 2, total: 10, color: '--emp-accent-blue' },
-  { type: 'Casual Leave', used: 1, total: 7, color: '--emp-accent-teal' },
-];
-
-const PENDING_LEAVES = [
-  {
-    id: 'LV-001',
-    type: 'Annual Leave',
-    from: 'Aug 28, 2026',
-    to: 'Aug 30, 2026',
-    days: 3,
-    status: 'Pending',
-    reason: 'Family function',
-  },
-  {
-    id: 'LV-002',
-    type: 'Sick Leave',
-    from: 'Sep 05, 2026',
-    to: 'Sep 05, 2026',
-    days: 1,
-    status: 'Approved',
-    reason: 'Medical appointment',
-  },
-];
-
-const SALARY = {
-  gross: '₹85,000',
-  net: '₹71,250',
-  deductions: '₹13,750',
-  month: 'July 2026',
-  status: 'Credited',
-  creditedOn: 'Aug 01, 2026',
-};
-
-const RECENT_ACTIVITY = [
-  {
-    id: 1,
-    icon: LogIn,
-    text: 'Checked in at 09:02 AM',
-    time: 'Today',
-    type: 'success',
-  },
-  {
-    id: 2,
-    icon: FileText,
-    text: 'Leave request LV-001 submitted',
-    time: 'Yesterday',
-    type: 'info',
-  },
-  {
-    id: 3,
-    icon: DollarSign,
-    text: 'Salary credited for July 2026',
-    time: 'Aug 01',
-    type: 'success',
-  },
-  {
-    id: 4,
-    icon: CheckCircle,
-    text: 'Performance review submitted',
-    time: 'Jul 28',
-    type: 'success',
-  },
-  {
-    id: 5,
-    icon: Bell,
-    text: 'Policy update: WFH guidelines revised',
-    time: 'Jul 25',
-    type: 'info',
-  },
-];
-
-const ANNOUNCEMENTS = [
-  {
-    id: 1,
-    title: 'Company Outing – Sep 2026',
-    desc: 'Annual team outing scheduled for September 20th at Mahabalipuram.',
-    tag: 'Event',
-  },
-  {
-    id: 2,
-    title: 'New Leave Policy',
-    desc: 'Updated carry-forward rules effective from Q4 2026. Please review.',
-    tag: 'Policy',
-  },
-];
-
-/* ─────────────────────────────────────────
-   Helper: Status badge
-───────────────────────────────────────── */
-const StatusBadge = ({ status }) => {
-  const map = {
-    Pending: { cls: 'badge--warning', icon: AlertCircle },
-    Approved: { cls: 'badge--success', icon: CheckCircle },
-    Rejected: { cls: 'badge--danger', icon: XCircle },
-    Present: { cls: 'badge--success', icon: CheckCircle },
-    Credited: { cls: 'badge--success', icon: CheckCircle },
-  };
-  const { cls = 'badge--info', icon: Icon = AlertCircle } = map[status] || {};
-  return (
-    <span className={`status-badge ${cls}`}>
-      <Icon size={11} />
-      {status}
-    </span>
-  );
-};
-
-/* ─────────────────────────────────────────
-   Helper: Leave progress bar
-───────────────────────────────────────── */
-const LeaveBar = ({ type, used, total, color }) => {
-  const pct = Math.min((used / total) * 100, 100);
-  return (
-    <div className="leave-bar-item">
-      <div className="leave-bar-header">
-        <span className="leave-bar-type">{type}</span>
-        <span className="leave-bar-count">
-          <strong>{used}</strong>/{total} days used
-        </span>
-      </div>
-      <div className="leave-bar-track">
-        <div
-          className="leave-bar-fill"
-          style={{ width: `${pct}%`, background: `var(${color})` }}
-        />
-      </div>
-    </div>
-  );
-};
-
-/* ─────────────────────────────────────────
-   Main Dashboard Page
-───────────────────────────────────────── */
 const EmployeeDashboard = () => {
-  const [checkedIn, setCheckedIn] = useState(true);
-  const [checkInTime] = useState(TODAY_ATTENDANCE.checkIn);
+  const [isCheckedIn, setIsCheckedIn] = useState(mockTodayAttendance.isCheckedIn);
+  const [checkInTime] = useState(mockTodayAttendance.checkIn);
   const [checkOutTime, setCheckOutTime] = useState(null);
 
   const handleCheckOut = () => {
     const now = new Date();
-    const h = now.getHours();
-    const m = now.getMinutes().toString().padStart(2, '0');
-    const ampm = h >= 12 ? 'PM' : 'AM';
-    const hour = ((h + 11) % 12) + 1;
-    setCheckOutTime(`${hour}:${m} ${ampm}`);
-    setCheckedIn(false);
+    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    setCheckOutTime(timeStr);
+    setIsCheckedIn(false);
   };
 
   const handleCheckIn = () => {
-    setCheckedIn(true);
+    setIsCheckedIn(true);
     setCheckOutTime(null);
   };
 
-  const greeting = () => {
-    const h = new Date().getHours();
-    if (h < 12) return 'Good Morning';
-    if (h < 17) return 'Good Afternoon';
-    return 'Good Evening';
-  };
-
   return (
-    <div className="emp-dashboard">
-
-      {/* ── Welcome Banner ── */}
-      <section className="dash-welcome">
-        <div className="dash-welcome-text">
-          <p className="dash-welcome-greeting">
-            {greeting()}, <span>{EMPLOYEE.firstName}! 👋</span>
+    <div>
+      {/* Welcome Banner */}
+      <div style={{
+        background: 'linear-gradient(135deg, #1e40af 0%, #3b82f6 100%)',
+        borderRadius: 'var(--radius-lg)',
+        padding: '28px 32px',
+        color: '#ffffff',
+        marginBottom: '24px',
+        boxShadow: 'var(--shadow-md)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: '16px'
+      }}>
+        <div>
+          <p style={{ opacity: 0.9, fontSize: '14px', marginBottom: '4px' }}>
+            Welcome back, <strong style={{ color: '#93c5fd' }}>{mockCurrentEmployee.fullName}</strong> 👋
           </p>
-          <h1 className="dash-welcome-title">Here's your day at a glance</h1>
-          <p className="dash-welcome-sub">
-            {EMPLOYEE.department} · {EMPLOYEE.role} · ID: {EMPLOYEE.employeeId}
+          <h1 style={{ fontSize: '26px', fontWeight: 700, margin: 0, color: '#ffffff', letterSpacing: '-0.5px' }}>
+            Employee Dashboard
+          </h1>
+          <p style={{ opacity: 0.8, fontSize: '13px', marginTop: '6px' }}>
+            {mockCurrentEmployee.department} · {mockCurrentEmployee.designation} · ID: {mockCurrentEmployee.id}
           </p>
         </div>
-        <div className="dash-welcome-badges">
-          <div className="dash-welcome-badge">
-            <Award size={16} />
-            <span>Top Performer – Q2</span>
-          </div>
-          <div className="dash-welcome-badge dash-welcome-badge--alt">
-            <Target size={16} />
-            <span>Goals: 4/5 completed</span>
-          </div>
+        <div style={{ display: 'flex', gap: '10px' }}>
+          <Link to="/employee/profile" className="btn btn-secondary" style={{ color: 'var(--color-primary-dark)' }}>
+            <User size={16} /> My Profile
+          </Link>
+          <Link to="/employee/leave" className="btn btn-secondary" style={{ color: 'var(--color-primary-dark)' }}>
+            <Calendar size={16} /> Apply Leave
+          </Link>
         </div>
-      </section>
+      </div>
 
-      {/* ── KPI Stat Cards ── */}
-      <section className="dash-stats">
+      {/* KPI Stats */}
+      <div className="grid-stats-4">
         <StatCard
-          icon={<Clock size={22} />}
-          label="Hours Today"
-          value={TODAY_ATTENDANCE.workHours}
-          sub="Break: 30 min"
+          icon={Clock}
+          label="Today's Hours"
+          value={isCheckedIn ? mockTodayAttendance.workHours : '0h 00m'}
+          subtext={`Break: ${mockTodayAttendance.breakTime}`}
           trend="up"
-          trendVal="+12%"
-          accent="--emp-accent-purple"
+          trendValue="On Track"
+          color="blue"
         />
         <StatCard
-          icon={<Calendar size={22} />}
+          icon={Calendar}
           label="Leave Balance"
-          value="13 days"
-          sub="Annual + Casual"
+          value="13 Days"
+          subtext="Annual + Casual"
           trend="up"
-          trendVal="Refreshed"
-          accent="--emp-accent-blue"
+          trendValue="Available"
+          color="green"
         />
         <StatCard
-          icon={<DollarSign size={22} />}
+          icon={DollarSign}
           label="Net Salary"
-          value={SALARY.net}
-          sub={`${SALARY.month} · ${SALARY.status}`}
-          trend="up"
-          trendVal="On time"
-          accent="--emp-accent-teal"
+          value={`₹${mockSalarySummary.netSalary.toLocaleString()}`}
+          subtext={`${mockSalarySummary.payPeriod} · ${mockSalarySummary.status}`}
+          color="purple"
         />
         <StatCard
-          icon={<TrendingUp size={22} />}
-          label="Attendance"
+          icon={TrendingUp}
+          label="Attendance Rate"
           value="96.4%"
-          sub="Aug 2026"
+          subtext="August 2026"
           trend="up"
-          trendVal="+2.1%"
-          accent="--emp-accent-orange"
+          trendValue="+2.1%"
+          color="orange"
         />
-      </section>
+      </div>
 
-      {/* ── Two-column main area ── */}
-      <div className="dash-body">
-
-        {/* ── LEFT COLUMN ── */}
-        <div className="dash-col-left">
-
+      {/* Main Grid */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: '24px' }}>
+        
+        {/* Left Column */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          
           {/* Today's Attendance Card */}
-          <div className="dash-card">
-            <div className="dash-card-head">
-              <div className="dash-card-head-left">
-                <Activity size={18} className="dash-card-head-icon" />
-                <h2 className="dash-card-title">Today's Attendance</h2>
+          <Card
+            title="Today's Attendance"
+            action={<Badge variant={isCheckedIn ? 'success' : 'neutral'}>{isCheckedIn ? 'Checked In' : 'Checked Out'}</Badge>}
+          >
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr 1fr',
+              gap: '12px',
+              backgroundColor: 'var(--color-bg-page)',
+              padding: '16px',
+              borderRadius: 'var(--radius-md)',
+              border: '1px solid var(--color-border)',
+              marginBottom: '16px'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <LogIn size={20} style={{ color: 'var(--color-success)' }} />
+                <div>
+                  <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>Check In</div>
+                  <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--color-text-dark)' }}>{checkInTime}</div>
+                </div>
               </div>
-              <StatusBadge status={TODAY_ATTENDANCE.status} />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', borderLeft: '1px solid var(--color-border)', paddingLeft: '12px' }}>
+                <LogOut size={20} style={{ color: checkOutTime ? 'var(--color-error)' : 'var(--color-text-light)' }} />
+                <div>
+                  <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>Check Out</div>
+                  <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--color-text-dark)' }}>{checkOutTime || '--:--'}</div>
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', borderLeft: '1px solid var(--color-border)', paddingLeft: '12px' }}>
+                <Coffee size={20} style={{ color: '#d97706' }} />
+                <div>
+                  <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>Break</div>
+                  <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--color-text-dark)' }}>{mockTodayAttendance.breakTime}</div>
+                </div>
+              </div>
             </div>
 
-            <div className="attendance-row">
-              <div className="attendance-time-block">
-                <LogIn size={16} className="att-icon att-icon--in" />
-                <div>
-                  <p className="att-time-label">Check-In</p>
-                  <p className="att-time-value">{checkInTime}</p>
-                </div>
-              </div>
-              <div className="attendance-divider" />
-              <div className="attendance-time-block">
-                <LogOut size={16} className={`att-icon ${checkOutTime ? 'att-icon--out' : 'att-icon--pending'}`} />
-                <div>
-                  <p className="att-time-label">Check-Out</p>
-                  <p className="att-time-value">{checkOutTime ?? '––:–– ––'}</p>
-                </div>
-              </div>
-              <div className="attendance-divider" />
-              <div className="attendance-time-block">
-                <Coffee size={16} className="att-icon att-icon--break" />
-                <div>
-                  <p className="att-time-label">Break</p>
-                  <p className="att-time-value">{TODAY_ATTENDANCE.breakTime}</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="att-location">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--color-text-muted)', marginBottom: '20px' }}>
               <MapPin size={14} />
-              <span>{TODAY_ATTENDANCE.location}</span>
+              <span>Location: {mockTodayAttendance.location}</span>
             </div>
 
-            {/* Check-In / Check-Out Buttons */}
-            <div className="att-action-row">
-              {checkedIn ? (
-                <button
-                  className="att-btn att-btn--checkout"
-                  onClick={handleCheckOut}
-                  id="btn-checkout"
-                >
-                  <LogOut size={16} />
-                  Check Out
+            <div style={{ display: 'flex', gap: '12px' }}>
+              {isCheckedIn ? (
+                <button className="btn btn-danger" onClick={handleCheckOut} style={{ flex: 1 }}>
+                  <LogOut size={16} /> Check Out Now
                 </button>
               ) : (
-                <button
-                  className="att-btn att-btn--checkin"
-                  onClick={handleCheckIn}
-                  id="btn-checkin"
-                >
-                  <LogIn size={16} />
-                  Check In
+                <button className="btn btn-success" onClick={handleCheckIn} style={{ flex: 1 }}>
+                  <LogIn size={16} /> Check In Now
                 </button>
               )}
-              <button className="att-btn att-btn--ghost" id="btn-view-attendance">
-                <Laptop size={16} />
+              <Link to="/employee/attendance" className="btn btn-secondary">
                 View Full Log
-              </button>
+              </Link>
             </div>
-          </div>
+          </Card>
 
           {/* Leave Balance Card */}
-          <div className="dash-card">
-            <div className="dash-card-head">
-              <div className="dash-card-head-left">
-                <Calendar size={18} className="dash-card-head-icon" />
-                <h2 className="dash-card-title">Leave Balance</h2>
-              </div>
-              <button className="dash-card-link" id="btn-apply-leave">
-                Apply Leave <ArrowUpRight size={14} />
-              </button>
-            </div>
-            <div className="leave-bars">
-              {LEAVE_BALANCE.map((lb) => (
-                <LeaveBar key={lb.type} {...lb} />
-              ))}
-            </div>
-          </div>
-
-          {/* Pending Leave Requests */}
-          <div className="dash-card">
-            <div className="dash-card-head">
-              <div className="dash-card-head-left">
-                <FileText size={18} className="dash-card-head-icon" />
-                <h2 className="dash-card-title">Leave Requests</h2>
-              </div>
-              <span className="dash-card-count">{PENDING_LEAVES.length}</span>
-            </div>
-            <div className="leave-requests">
-              {PENDING_LEAVES.map((lr) => (
-                <div key={lr.id} className="leave-request-item">
-                  <div className="leave-request-meta">
-                    <span className="leave-request-type">{lr.type}</span>
-                    <StatusBadge status={lr.status} />
-                  </div>
-                  <p className="leave-request-dates">
-                    {lr.from} → {lr.to} ({lr.days} day{lr.days > 1 ? 's' : ''})
-                  </p>
-                  <p className="leave-request-reason">{lr.reason}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* ── RIGHT COLUMN ── */}
-        <div className="dash-col-right">
-
-          {/* Salary Summary */}
-          <div className="dash-card dash-card--salary">
-            <div className="dash-card-head">
-              <div className="dash-card-head-left">
-                <DollarSign size={18} className="dash-card-head-icon" />
-                <h2 className="dash-card-title">Salary Summary</h2>
-              </div>
-              <StatusBadge status={SALARY.status} />
-            </div>
-            <p className="salary-month">{SALARY.month}</p>
-            <div className="salary-grid">
-              <div className="salary-item">
-                <p className="salary-item-label">Gross Pay</p>
-                <p className="salary-item-value salary-item-value--gross">{SALARY.gross}</p>
-              </div>
-              <div className="salary-item">
-                <p className="salary-item-label">Deductions</p>
-                <p className="salary-item-value salary-item-value--ded">{SALARY.deductions}</p>
-              </div>
-              <div className="salary-item salary-item--net">
-                <p className="salary-item-label">Net Pay</p>
-                <p className="salary-item-value salary-item-value--net">{SALARY.net}</p>
-              </div>
-            </div>
-            <p className="salary-credited">
-              <CheckCircle size={13} />
-              Credited on {SALARY.creditedOn}
-            </p>
-            <button className="salary-slip-btn" id="btn-download-payslip">
-              Download Payslip
-            </button>
-          </div>
-
-          {/* Quick Actions */}
-          <div className="dash-card">
-            <div className="dash-card-head">
-              <div className="dash-card-head-left">
-                <Zap size={18} className="dash-card-head-icon" />
-                <h2 className="dash-card-title">Quick Actions</h2>
-              </div>
-            </div>
-            <div className="quick-actions-grid">
-              <QuickActionCard
-                icon={<Calendar size={20} />}
-                label="Apply Leave"
-                desc="Submit a leave request"
-                accent="--emp-accent-blue"
-              />
-              <QuickActionCard
-                icon={<FileText size={20} />}
-                label="View Payslip"
-                desc="Download salary slip"
-                accent="--emp-accent-teal"
-              />
-              <QuickActionCard
-                icon={<User size={20} />}
-                label="Update Profile"
-                desc="Edit personal info"
-                accent="--emp-accent-purple"
-              />
-              <QuickActionCard
-                icon={<Clock size={20} />}
-                label="Attendance Log"
-                desc="Full monthly report"
-                accent="--emp-accent-orange"
-              />
-            </div>
-          </div>
-
-          {/* Recent Activity */}
-          <div className="dash-card">
-            <div className="dash-card-head">
-              <div className="dash-card-head-left">
-                <Activity size={18} className="dash-card-head-icon" />
-                <h2 className="dash-card-title">Recent Activity</h2>
-              </div>
-            </div>
-            <ul className="activity-list">
-              {RECENT_ACTIVITY.map((a) => {
-                const Icon = a.icon;
+          <Card
+            title="Leave Balances"
+            action={<Link to="/employee/leave" style={{ fontSize: '13px', fontWeight: 600 }}>Manage Leaves →</Link>}
+          >
+            <div className="chart-bar-list">
+              {mockLeaveBalances.map((item) => {
+                const pct = Math.round((item.used / item.total) * 100);
                 return (
-                  <li key={a.id} className={`activity-item activity-item--${a.type}`}>
-                    <div className={`activity-dot activity-dot--${a.type}`}>
-                      <Icon size={12} />
+                  <div key={item.id} className="chart-bar-item">
+                    <div className="chart-bar-meta">
+                      <span className="chart-bar-label">{item.type}</span>
+                      <span className="chart-bar-value">
+                        <strong>{item.remaining}</strong> days left ({item.used}/{item.total} used)
+                      </span>
                     </div>
-                    <div className="activity-body">
-                      <p className="activity-text">{a.text}</p>
-                      <p className="activity-time">{a.time}</p>
+                    <div className="chart-bar-track">
+                      <div className="chart-bar-fill" style={{ width: `${pct}%`, backgroundColor: item.color }} />
                     </div>
-                  </li>
+                  </div>
                 );
               })}
-            </ul>
-          </div>
-
-          {/* Announcements */}
-          <div className="dash-card">
-            <div className="dash-card-head">
-              <div className="dash-card-head-left">
-                <Bell size={18} className="dash-card-head-icon" />
-                <h2 className="dash-card-title">Announcements</h2>
-              </div>
-              <span className="dash-card-count">{ANNOUNCEMENTS.length}</span>
             </div>
-            <div className="announcements">
-              {ANNOUNCEMENTS.map((a) => (
-                <div key={a.id} className="announcement-item">
-                  <span className="announcement-tag">{a.tag}</span>
-                  <p className="announcement-title">{a.title}</p>
-                  <p className="announcement-desc">{a.desc}</p>
+          </Card>
+
+        </div>
+
+        {/* Right Column */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          
+          {/* Quick Actions Card */}
+          <Card title="Quick Actions">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <Link to="/employee/leave" className="btn btn-secondary" style={{ justifyContent: 'space-between' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Calendar size={16} style={{ color: 'var(--color-primary-light)' }} /> Apply Leave Request
+                </span>
+                <ArrowRight size={14} />
+              </Link>
+              <Link to="/employee/payroll" className="btn btn-secondary" style={{ justifyContent: 'space-between' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <FileText size={16} style={{ color: 'var(--color-success)' }} /> View Latest Payslip
+                </span>
+                <ArrowRight size={14} />
+              </Link>
+              <Link to="/employee/profile" className="btn btn-secondary" style={{ justifyContent: 'space-between' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <User size={16} style={{ color: '#9333ea' }} /> Update Profile Details
+                </span>
+                <ArrowRight size={14} />
+              </Link>
+            </div>
+          </Card>
+
+          {/* Pending Requests */}
+          <Card title="My Recent Requests">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {mockEmployeeLeaveRequests.slice(0, 3).map((req) => (
+                <div
+                  key={req.id}
+                  style={{
+                    padding: '12px 14px',
+                    borderRadius: 'var(--radius-md)',
+                    border: '1px solid var(--color-border)',
+                    backgroundColor: 'var(--color-bg-page)'
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                    <span style={{ fontWeight: 600, fontSize: '13px', color: 'var(--color-text-dark)' }}>{req.type}</span>
+                    <Badge variant={req.status === 'Approved' ? 'success' : req.status === 'Pending' ? 'warning' : 'danger'}>
+                      {req.status}
+                    </Badge>
+                  </div>
+                  <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
+                    {req.startDate} to {req.endDate} ({req.days} days)
+                  </div>
                 </div>
               ))}
             </div>
-          </div>
+          </Card>
+
+          {/* Salary Summary Card */}
+          <Card title="Latest Salary Summary">
+            <div style={{
+              backgroundColor: 'var(--color-primary-soft)',
+              padding: '16px',
+              borderRadius: 'var(--radius-md)',
+              border: '1px solid #bfdbfe',
+              marginBottom: '16px'
+            }}>
+              <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginBottom: '4px' }}>
+                {mockSalarySummary.payPeriod} Net Pay
+              </div>
+              <div style={{ fontSize: '24px', fontWeight: 700, color: 'var(--color-primary-dark)' }}>
+                ₹{mockSalarySummary.netSalary.toLocaleString()}
+              </div>
+              <div style={{ fontSize: '12px', color: 'var(--color-success)', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '6px' }}>
+                <CheckCircle size={14} /> Credited on {mockSalarySummary.payDate}
+              </div>
+            </div>
+            <Link to="/employee/payroll" className="btn btn-primary btn-full">
+              View Payroll Details
+            </Link>
+          </Card>
 
         </div>
+
       </div>
     </div>
   );

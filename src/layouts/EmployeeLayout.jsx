@@ -1,21 +1,33 @@
 import React, { useState } from 'react';
-import { Outlet } from 'react-router-dom';
-import '../styles/employee-dashboard.css';
+import { Outlet, useLocation } from 'react-router-dom';
 import EmployeeSidebar from '../components/employee/EmployeeSidebar';
 import EmployeeHeader from '../components/employee/EmployeeHeader';
 
+const pageTitles = {
+  '/employee/dashboard': 'Employee Dashboard',
+  '/employee/profile': 'My Profile',
+  '/employee/attendance': 'Attendance Log',
+  '/employee/leave': 'Leave Management',
+  '/employee/payroll': 'Payroll & Salary Slips',
+};
+
 const EmployeeLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const location = useLocation();
+  const currentTitle = pageTitles[location.pathname] || 'Employee Portal';
 
   return (
-    <div className="emp-layout">
+    <div className="app-layout">
       <EmployeeSidebar
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
       />
-      <div className="emp-layout-main">
-        <EmployeeHeader onMenuToggle={() => setSidebarOpen((prev) => !prev)} />
-        <main className="emp-layout-content">
+      <div className="app-main">
+        <EmployeeHeader
+          title={currentTitle}
+          onMenuToggle={() => setSidebarOpen((prev) => !prev)}
+        />
+        <main className="app-content">
           <Outlet />
         </main>
       </div>

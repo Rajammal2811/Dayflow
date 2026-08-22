@@ -1,59 +1,43 @@
 import React from 'react';
-import { Menu, Bell, Search, ChevronDown } from 'lucide-react';
+import { Menu, Bell, Search } from 'lucide-react';
+import { mockCurrentEmployee } from '../../data/employeesData';
 
-const EmployeeHeader = ({ onMenuToggle }) => {
-  const currentDate = new Date().toLocaleDateString('en-IN', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
-
+const EmployeeHeader = ({ onMenuToggle, title = 'Employee Portal' }) => {
   return (
-    <header className="emp-header">
-      {/* Left: Menu + Breadcrumb */}
-      <div className="emp-header-left">
+    <header className="app-header">
+      <div className="app-header-left">
         <button
-          className="emp-header-menu-btn"
+          className="app-header-menu-toggle"
           onClick={onMenuToggle}
-          aria-label="Toggle sidebar"
+          aria-label="Toggle navigation menu"
         >
           <Menu size={20} />
         </button>
-        <div className="emp-header-breadcrumb">
-          <span className="emp-header-breadcrumb-root">Employee Portal</span>
-          <span className="emp-header-breadcrumb-sep">/</span>
-          <span className="emp-header-breadcrumb-current">Dashboard</span>
-        </div>
+        <h2 className="app-header-title">{title}</h2>
       </div>
 
-      {/* Center: Search */}
-      <div className="emp-header-search">
-        <Search size={16} className="emp-header-search-icon" />
+      <div className="app-header-search">
+        <Search size={16} className="app-header-search-icon" />
         <input
           type="text"
-          placeholder="Search…"
-          className="emp-header-search-input"
-          aria-label="Search"
+          placeholder="Search portal..."
+          className="app-header-search-input"
+          aria-label="Search portal"
         />
       </div>
 
-      {/* Right: Date, Notifications, Avatar */}
-      <div className="emp-header-right">
-        <span className="emp-header-date">{currentDate}</span>
-
-        <button className="emp-header-notif-btn" aria-label="Notifications">
+      <div className="app-header-right">
+        <button className="app-header-notif-btn" aria-label="Notifications">
           <Bell size={18} />
-          <span className="emp-header-notif-badge">3</span>
+          <span className="app-header-notif-badge">3</span>
         </button>
 
-        <div className="emp-header-user">
-          <div className="emp-header-avatar">RS</div>
-          <div className="emp-header-user-info">
-            <p className="emp-header-user-name">Rajammal S.</p>
-            <p className="emp-header-user-role">Software Engineer</p>
+        <div className="app-header-user-profile">
+          <div className="app-header-user-avatar">{mockCurrentEmployee.avatar}</div>
+          <div className="app-header-user-meta">
+            <span className="app-header-user-name">{mockCurrentEmployee.fullName}</span>
+            <span className="app-header-user-role">{mockCurrentEmployee.department}</span>
           </div>
-          <ChevronDown size={14} className="emp-header-user-chevron" />
         </div>
       </div>
     </header>
